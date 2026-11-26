@@ -61,7 +61,7 @@ export function renderHome() {
   </div>
   <div class="card">
     <h2>Where they are</h2>
-    <p class="small muted" style="margin-top:0">Each dot is a country, sized by population. The 47 countries hold about two-thirds of humanity.</p>
+    <p class="small muted" style="margin-top:0">Each dot is a country, sized by population. The 47 countries hold about four-fifths of humanity.</p>
     ${dotMap(ALL)}
     <p class="legend">${Object.entries(REGIONS).map(([r, col]) => `<span><span class="dot" style="background:${col}"></span>${r}</span>`).join('')}</p>
   </div>
@@ -270,13 +270,14 @@ export function renderAbout() {
     so it compares living standards better than nominal GDP per person.
     <strong>HDI</strong> (UNDP, 0–1) blends health, schooling and income into one index.</p>
     <p><strong>Renewable electricity</strong> is the share of a country's electricity
-    generated from renewables (Ember, 2023). <strong>Adult literacy</strong> uses each
+    generated from renewables (Ember, 2023). Ukraine's figure is Ember's latest
+    available (2022), as Ember has no 2023 data for Ukraine. <strong>Adult literacy</strong> uses each
     country's latest UNESCO figure, 2018–2023.</p>
   </div>
   <div class="card"><h2>Coverage</h2>
     <p>47 countries across 5 regions — the world's largest economies and most
     populous nations, plus a spread of smaller ones so every region is
-    represented. Together they hold about 5.4 billion people and about 90% of
+    represented. Together they hold about 6.4 billion people and about 90% of
     world GDP. Figures are rounded; for exact values consult the source
     publications listed above.</p>
     <p class="muted">NationAtlas is an original atlas. It is not affiliated with the World Bank,

@@ -64,6 +64,28 @@ export function dotMap(countries, { width = 760, height = 340 } = {}) {
     const r = 3 + Math.sqrt(c.pop) * 0.55;
     out += `<circle cx="${px(c.lon).toFixed(1)}" cy="${py(c.lat).toFixed(1)}" r="${r.toFixed(1)}" fill="${REGIONS[c.region]}" fill-opacity="0.88" stroke="#ffffff" stroke-width="1"><title>${esc(c.name)} — ${c.pop} million people</title></circle>`;
   }
+  // Label the biggest countries so the map reads as a map, not just dots.
+  // Most labels sit right of the dot; Pakistan and India sit above / below
+  // theirs, because the two big dots touch and side labels would collide.
+  // Labels carry a pale halo so they stay legible over the dots.
+  const LABELS = [
+    { code: 'USA', dx: 1, dy: 4, anchor: 'start' },
+    { code: 'BRA', dx: 1, dy: 4, anchor: 'start' },
+    { code: 'NGA', dx: 1, dy: 4, anchor: 'start' },
+    { code: 'RUS', dx: 1, dy: 4, anchor: 'start' },
+    { code: 'PAK', dx: 0, dy: -1, anchor: 'middle' },
+    { code: 'IND', dx: 0, dy: 1, anchor: 'middle' },
+    { code: 'CHN', dx: 1, dy: 4, anchor: 'start' },
+    { code: 'IDN', dx: 1, dy: 4, anchor: 'start' },
+  ];
+  for (const { code, dx, dy, anchor } of LABELS) {
+    const c = countries.find((x) => x.code === code);
+    if (!c) continue;
+    const r = 3 + Math.sqrt(c.pop) * 0.55;
+    const x = dx === 0 ? px(c.lon) : px(c.lon) + r + 5;
+    const y = dy === 1 ? py(c.lat) + r + 14 : dy === -1 ? py(c.lat) - r - 7 : py(c.lat) + 4;
+    out += `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="11" text-anchor="${anchor}" fill="#33414d" stroke="#dcebf0" stroke-width="3" paint-order="stroke">${esc(c.name)}</text>`;
+  }
   out += '</svg>';
   return out;
 }
