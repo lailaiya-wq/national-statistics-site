@@ -1,229 +1,286 @@
-// NationAtlas views: each view is a function returning an HTML string.
-// main.js renders the string into #view and wires the controls afterwards.
-// All numbers come from data.js; nothing here fetches anything.
+// NationAtlas views — one renderer per route. Each returns HTML; main.js
+// drops it into #view and marks the nav. All figures come from data.js.
 
-import { COUNTRIES, INDICATORS, REGIONS, byCode, indicatorMeta, worldTotals } from './data.js';
-import { barChart, rankedBars, groupedBars, slopeChart } from './charts.js';
+import { ALL, BY_CODE, INDICATORS, REGIONS, medianOf, rankOf } from './data.js';
+import { hbarChart, vbarChart, dotMap, groupBars, vsMedianBar } from './charts.js';
 
-export function fmtMillions(v) { return v >= 1000 ? (v / 1000).toFixed(2) + ' bn' : v.toLocaleString('en-US') + ' m'; }
-export function fmtBillions(v) { return '$' + v.toLocaleString('en-US') + ' bn'; }
-export function fmtDollars(v) { return '$' + v.toLocaleString('en-US'); }
-export function fmtPercent(v) { return v.toFixed(1) + '%'; }
-export function fmtYears(v) { return v.toFixed(1) + ' yrs'; }
-export function fmtTonnes(v) { return v.toFixed(1) + ' t'; }
-
-export function formatValue(key, v) {
-  if (key === 'population') return fmtMillions(v);
-  if (key === 'gdp') return fmtBillions(v);
-  if (key === 'gdpPerCapita') return fmtDollars(v);
-  if (key === 'inflation' || key === 'unemployment') return fmtPercent(v);
-  if (key === 'lifeExpectancy') return fmtYears(v);
-  if (key === 'co2PerCapita') return fmtTonnes(v);
-  return String(v);
+export function fmt(v, ind) {
+  const n = Number(v).toFixed(ind.decimals);
+  const [a, b] = n.split('.');
+  const grouped = a.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return b === undefined ? grouped : grouped + '.' + b;
 }
 
-function shortValue(key, v) {
-  if (key === 'population') return v >= 1000 ? (v / 1000).toFixed(2) + 'B' : v + 'M';
-  if (key === 'gdp') return '$' + (v >= 1000 ? (v / 1000).toFixed(1) + 'T' : v + 'B');
-  if (key === 'gdpPerCapita') return '$' + Math.round(v / 1000) + 'k';
-  if (key === 'inflation' || key === 'unemployment') return v.toFixed(1) + '%';
-  if (key === 'lifeExpectancy') return v.toFixed(1);
-  if (key === 'co2PerCapita') return v.toFixed(1) + 't';
-  return String(v);
+function fmtVal(v, ind) {
+  if (ind.unit === 'int$') return fmt(v, ind) + ' int$';
+  return fmt(v, ind) + (ind.unit === 'million' ? ' m' : ' ' + ind.unit);
 }
 
-function sourceLine(meta) {
-  return `<p class="source-note">Source: ${meta.source}, ${meta.year}. ${meta.blurb}</p>`;
+function topBy(key, n, dir = 'desc') {
+  const ind = INDICATORS.find((i) => i.key === key);
+  const s = [...ALL].sort((a, b) => (ind.higher === 'smaller' ? a[key] - b[key] : b[key] - a[key]));
+  return s.slice(0, n);
 }
 
-function statCard(meta, value) {
-  return `<div class="stat-card"><div class="stat-label">${meta.label}</div>`
-    + `<div class="stat-value">${formatValue(meta.key, value)}</div>`
-    + `<div class="stat-meta">${meta.unit} · ${meta.year}</div></div>`;
+function countryLink(c) {
+  return `<a href="#/country/${c.code}">${c.name}</a>`;
 }
 
-// ---------------- Overview ----------------
-export function overviewView(state) {
-  const totals = worldTotals();
-  let rows = COUNTRIES.slice();
-  if (state.region !== 'All regions') rows = rows.filter((c) => c.region === state.region);
-  if (state.query) {
-    const q = state.query.toLowerCase();
-    rows = rows.filter((c) => c.name.toLowerCase().includes(q));
+function leaderCard(title, country, key, note) {
+  const ind = INDICATORS.find((i) => i.key === key);
+  return `<div class="stat-tile"><div class="lbl">${title}</div>`
+    + `<div class="num" style="font-size:22px">${country.name}</div>`
+    + `<div class="rank">${fmtVal(country[key], ind)} · ${ind.label.toLowerCase()} (${ind.year})</div>`
+    + `<div class="muted">${note}</div></div>`;
+}
+
+export function renderHome() {
+  const gdpInd = INDICATORS.find((i) => i.key === 'gdp');
+  const popInd = INDICATORS.find((i) => i.key === 'pop');
+  const totalPop = ALL.reduce((s, c) => s + c.pop, 0);
+  const totalGdp = ALL.reduce((s, c) => s + c.gdp, 0);
+  const topGdp = topBy('gdp', 5).map((c) => ({ label: c.name, value: c.gdp, color: REGIONS[c.region] }));
+  const topPop = topBy('pop', 5).map((c) => ({ label: c.name, value: c.pop, color: REGIONS[c.region] }));
+  const regions = Object.keys(REGIONS).map((r) => {
+    const cs = ALL.filter((c) => c.region === r);
+    return { region: r, n: cs.length, pop: cs.reduce((s, c) => s + c.pop, 0), gdp: cs.reduce((s, c) => s + c.gdp, 0) };
+  });
+
+  return `
+  <p class="eyebrow">47 countries · 12 indicators · 2022–2024</p>
+  <h1>The world, counted.</h1>
+  <p class="lede">NationAtlas puts the numbers that describe a country — how many people
+  live there, what it earns, how long they live, what it emits — in one place,
+  with every figure sourced and dated. Pick a country, rank an indicator, or
+  put three countries side by side.</p>
+  <div class="grid4">
+    <div class="stat-tile"><div class="num">${ALL.length}</div><div class="lbl">countries covered</div></div>
+    <div class="stat-tile"><div class="num">${totalPop.toLocaleString('en-US')}<small> m</small></div><div class="lbl">people in these countries</div></div>
+    <div class="stat-tile"><div class="num">$${(totalGdp / 1000).toFixed(1)}<small> tn</small></div><div class="lbl">combined GDP, 2023</div></div>
+    <div class="stat-tile"><div class="num">${INDICATORS.length}</div><div class="lbl">indicators per country</div></div>
+  </div>
+  <div class="card">
+    <h2>Where they are</h2>
+    <p class="small muted" style="margin-top:0">Each dot is a country, sized by population. The 47 countries hold about two-thirds of humanity.</p>
+    ${dotMap(ALL)}
+    <p class="legend">${Object.entries(REGIONS).map(([r, col]) => `<span><span class="dot" style="background:${col}"></span>${r}</span>`).join('')}</p>
+  </div>
+  <div class="grid2">
+    <div class="card"><h2>Largest economies</h2>
+      <p class="small muted" style="margin-top:0">GDP, US$ billion, 2023 — World Bank</p>
+      ${vbarChart(topGdp, { fmt: (v) => '$' + v.toLocaleString('en-US') })}
+    </div>
+    <div class="card"><h2>Most people</h2>
+      <p class="small muted" style="margin-top:0">Population, millions, 2023 — World Bank</p>
+      ${hbarChart(topPop, { fmt: (v) => v.toLocaleString('en-US') + ' m' })}
+    </div>
+  </div>
+  <div class="card"><h2>Leaders on the things that matter</h2>
+    <div class="grid3">
+      ${leaderCard('Longest lives', topBy('life', 1)[0], 'life', 'Life expectancy at birth, 2023.')}
+      ${leaderCard('Richest per person', topBy('gdppp', 1)[0], 'gdppp', 'GDP per capita, PPP, 2023.')}
+      ${leaderCard('Cleanest power', topBy('renew', 1)[0], 'renew', 'Renewable share of electricity, 2023.')}
+      ${leaderCard('Lowest emissions', topBy('co2', 1)[0], 'co2', 'CO₂ per person, 2022 — small emitters lead here.')}
+      ${leaderCard('Most connected', topBy('net', 1)[0], 'net', 'People using the internet, 2023.')}
+      ${leaderCard('Highest development', topBy('hdi', 1)[0], 'hdi', 'Human Development Index, 2022.')}
+    </div>
+  </div>
+  <div class="card"><h2>By region</h2>
+    <div class="tablewrap"><table class="data">
+      <thead><tr><th>Region</th><th>Countries</th><th>Population (m)</th><th>GDP (US$ bn)</th></tr></thead>
+      <tbody>${regions.map((r) => `<tr><td class="name">${r.region}</td><td>${r.n}</td><td>${r.pop.toLocaleString('en-US')}</td><td>${r.gdp.toLocaleString('en-US')}</td></tr>`).join('')}</tbody>
+    </table></div>
+    <p class="small" style="margin:12px 0 0"><a href="#/rankings">See the full rankings →</a> &nbsp;·&nbsp; <a href="#/compare">Compare countries →</a></p>
+  </div>`;
+}
+
+// Rankings: the full 47-country table, sortable by any indicator, with a
+// region filter and a name search. State lives in the module, not the URL.
+let rankState = { key: 'gdp', region: 'All', q: '' };
+
+export function renderRankings() {
+  const ind = INDICATORS.find((i) => i.key === rankState.key);
+  let rows = ALL.filter((c) => (rankState.region === 'All' || c.region === rankState.region)
+    && (!rankState.q || c.name.toLowerCase().includes(rankState.q.toLowerCase())));
+  rows = [...rows].sort((a, b) => (ind.higher === 'smaller' ? a[rankState.key] - b[rankState.key] : b[rankState.key] - a[rankState.key]));
+
+  const chips = ['All', ...Object.keys(REGIONS)].map((r) =>
+    `<button class="chip${rankState.region === r ? ' on' : ''}" data-region="${r}">${r}</button>`).join('');
+  const opts = INDICATORS.map((i) =>
+    `<option value="${i.key}"${i.key === rankState.key ? ' selected' : ''}>${i.label} (${i.year})</option>`).join('');
+
+  return `
+  <p class="eyebrow">Rankings</p>
+  <h1>Rank every country</h1>
+  <p class="lede">All ${ALL.length} countries, sorted by the indicator you choose. Click a
+  column heading to sort by it; filter by region or search by name.</p>
+  <div class="card">
+    <div class="toolbar">
+      <label>Rank by <select id="rank-by" aria-label="Indicator">${opts}</select></label>
+      <input type="search" id="rank-q" placeholder="Search a country…" value="${rankState.q}" aria-label="Search countries">
+    </div>
+    <div class="toolbar">${chips}</div>
+    <div class="tablewrap"><table class="data">
+      <thead><tr>
+        <th>#</th><th>Country</th><th>Region</th>
+        ${INDICATORS.map((i) => `<th class="sortable" data-sort="${i.key}">${i.label}</th>`).join('')}
+      </tr></thead>
+      <tbody>${rows.map((c, i) => `<tr>
+        <td>${i + 1}</td>
+        <td class="name">${countryLink(c)}</td>
+        <td>${c.region}</td>
+        ${INDICATORS.map((x) => `<td${x.key === rankState.key ? ' style="font-weight:700"' : ''}>${fmtVal(c[x.key], x)}</td>`).join('')}
+      </tr>`).join('') || '<tr><td colspan="15">No countries match that search.</td></tr>'}</tbody>
+    </table></div>
+    <p class="muted">Showing ${rows.length} of ${ALL.length} countries · ${ind.label}, ${ind.year}, ${ind.source}. ${ind.higher === 'smaller' ? 'Lower is better here.' : ind.higher === 'bigger' ? 'Higher is better here.' : ''}</p>
+  </div>`;
+}
+
+export function bindRankings(root) {
+  const sel = root.querySelector('#rank-by');
+  if (sel) sel.addEventListener('change', () => { rankState.key = sel.value; refreshRankings(); });
+  const q = root.querySelector('#rank-q');
+  if (q) q.addEventListener('input', () => { rankState.q = q.value; refreshRankings(true); });
+  root.querySelectorAll('[data-region]').forEach((b) =>
+    b.addEventListener('click', () => { rankState.region = b.dataset.region; refreshRankings(); }));
+  root.querySelectorAll('[data-sort]').forEach((th) =>
+    th.addEventListener('click', () => { rankState.key = th.dataset.sort; refreshRankings(); }));
+}
+
+function refreshRankings(keepFocus = false) {
+  const view = document.querySelector('#view');
+  const q = keepFocus ? document.querySelector('#rank-q')?.value ?? '' : rankState.q;
+  const pos = keepFocus ? document.querySelector('#rank-q')?.selectionStart ?? 0 : 0;
+  view.innerHTML = renderRankings();
+  bindRankings(view);
+  if (keepFocus) {
+    const input = document.querySelector('#rank-q');
+    input.focus();
+    input.setSelectionRange(pos, pos);
   }
-  const key = state.sortKey;
-  const dir = state.sortDir === 'asc' ? 1 : -1;
-  rows.sort((a, b) => (a[key] - b[key]) * dir);
-  const arrow = (k) => (state.sortKey === k ? (state.sortDir === 'asc' ? ' ▲' : ' ▼') : '');
-  const th = (k, label) => `<th><button class="sort-btn" data-sort="${k}">${label}${arrow(k)}</button></th>`;
-  const chips = REGIONS.map((r) =>
-    `<button class="chip${state.region === r ? ' active' : ''}" data-region="${r}">${r}</button>`).join('');
-  const body = rows.map((c) => `<tr>
-      <td><a href="#/country/${c.code}">${c.name}</a></td>
-      <td>${c.region}</td>
-      <td class="num">${fmtMillions(c.population)}</td>
-      <td class="num">${fmtBillions(c.gdp)}</td>
-      <td class="num">${fmtDollars(c.gdpPerCapita)}</td>
-      <td class="num">${fmtPercent(c.inflation)}</td>
-      <td class="num">${fmtPercent(c.unemployment)}</td>
-      <td class="num">${fmtYears(c.lifeExpectancy)}</td>
-    </tr>`).join('');
-  return `<section class="hero">
-      <p class="kicker">World statistics atlas · 24 countries · 7 indicators</p>
-      <h1>How big is a country,<br>in numbers?</h1>
-      <p class="lede">Population, output, prices, jobs, health and carbon — the headline
-      figures for the world's largest countries, each with its source and year,
-      ready to sort, search and compare.</p>
-      <div class="kpis">
-        <div class="kpi"><span class="kpi-num">${totals.countries}</span><span class="kpi-label">countries covered</span></div>
-        <div class="kpi"><span class="kpi-num">${fmtMillions(totals.population)}</span><span class="kpi-label">people in these countries (2024)</span></div>
-        <div class="kpi"><span class="kpi-num">$${(totals.gdp / 1000).toFixed(1)} trillion</span><span class="kpi-label">combined GDP (2024)</span></div>
-      </div>
-    </section>
-    <section class="card">
-      <div class="controls">
-        <input id="search" type="search" placeholder="Search a country…" value="${state.query.replaceAll('"', '&quot;')}" aria-label="Search countries">
-        <div class="chips">${chips}</div>
-      </div>
-      <p class="hint">${rows.length} of ${COUNTRIES.length} countries · click a column heading to sort · click a country for its full profile</p>
-      <div class="table-wrap"><table>
-        <thead><tr><th><button class="sort-btn" data-sort="name">Country${arrow('name')}</button></th><th>Region</th>
-        ${th('population', 'Population')}${th('gdp', 'GDP')}${th('gdpPerCapita', 'GDP / person')}
-        ${th('inflation', 'Inflation')}${th('unemployment', 'Unemployment')}${th('lifeExpectancy', 'Life expectancy')}</tr></thead>
-        <tbody>${body || '<tr><td colspan="8">No country matches that search.</td></tr>'}</tbody>
-      </table></div>
-      <p class="source-note">Population and GDP: World Bank WDI 2024. Inflation: IMF WEO 2024.
-      Unemployment: ILO modelled, World Bank 2024. Life expectancy: World Bank 2023.
-      Figures are rounded; see <a href="#/method">Methodology</a>.</p>
-    </section>
-    <section class="card">
-      <h2>Biggest economies, 2024</h2>
-      ${rankedBars(COUNTRIES.slice().sort((a, b) => b.gdp - a.gdp).map((c) => ({ label: c.name, value: c.gdp })), { formatValue: (v) => '$' + v.toLocaleString('en-US') + ' bn', limit: 8 })}
-      <p class="source-note">GDP at current prices, World Bank WDI 2024.</p>
-      <p><a class="btn" href="#/compare">Compare countries →</a> <a class="btn ghost" href="#/indicator/gdpPerCapita">Rank by GDP per person →</a></p>
-    </section>`;
 }
 
-// ---------------- Country detail ----------------
-export function countryView(code) {
-  const c = byCode(code);
-  if (!c) return `<section class="card"><h1>Country not found</h1><p>No country with code ${code} is in this atlas.</p><p><a href="#/">← Back to all countries</a></p></section>`;
-  const popChange = (((c.population - c.pop2015) / c.pop2015) * 100).toFixed(1);
-  const gdpChange = (((c.gdp - c.gdp2015) / c.gdp2015) * 100).toFixed(1);
-  const cards = INDICATORS.slice(0, 6).map((m) => statCard(m, c[m.key])).join('');
-  return `<section class="card">
-      <p><a href="#/">← All countries</a> · <a href="#/compare?add=${c.code}">Compare ${c.name} →</a></p>
-      <h1>${c.name}</h1>
-      <p class="lede">${c.region} · ${fmtMillions(c.population)} people · $${(c.gdp / 1000).toFixed(2)} trillion GDP (2024)</p>
-      <div class="stat-grid">${cards}</div>
-      <p class="source-note">Sources: World Bank WDI (population, GDP, GDP per capita 2024; life expectancy 2023),
-      IMF WEO (inflation 2024), ILO modelled via World Bank (unemployment 2024). Rounded approximations.</p>
-    </section>
-    <section class="card">
-      <h2>GDP, 2015 – 2024</h2>
-      ${barChart([
-        { label: '2015', value: c.gdp2015 },
-        { label: '2020', value: c.gdp2020 },
-        { label: '2024', value: c.gdp },
-      ], { formatValue: (v) => '$' + v.toLocaleString('en-US'), highlightLast: true })}
-      <p class="source-note">GDP in US$ billion at current prices, World Bank WDI. ${c.name}'s economy
-      ${Number(gdpChange) >= 0 ? 'grew' : 'shrank'} ${Math.abs(Number(gdpChange)).toFixed(0)}% between 2015 and 2024 in dollar terms.</p>
-    </section>
-    <section class="card">
-      <h2>Population, 2015 → 2024</h2>
-      ${slopeChart({ label: '2015', value: c.pop2015 }, { label: '2024', value: c.population }, { formatValue: (v) => fmtMillions(v) })}
-      <p class="source-note">Mid-year population, World Bank WDI. ${popChange >= 0 ? '+' : ''}${popChange}% over nine years.</p>
-    </section>
-    <section class="card">
-      <h2>Carbon per person</h2>
-      <p class="big-number">${c.co2PerCapita.toFixed(1)} tonnes <span>of CO₂ per person per year (2023)</span></p>
-      <p>For scale, the world average is about 4.7 tonnes. Source: Global Carbon Budget 2023.</p>
-      <p><a class="btn" href="#/indicator/co2PerCapita">See the full ranking →</a></p>
-    </section>`;
+// Country page: profile tiles, all 12 indicators against the world median,
+// and the country's regional peers by GDP per capita.
+export function renderCountry(code) {
+  const c = BY_CODE[code];
+  if (!c) return `<h1>Country not found</h1><p><a href="#/rankings">Back to the rankings →</a></p>`;
+  const peers = ALL.filter((x) => x.region === c.region && x.code !== c.code)
+    .sort((a, b) => b.gdppp - a.gdppp).slice(0, 5);
+  const maxOf = (key) => Math.max(...ALL.map((x) => x[key]));
+
+  const tiles = ['pop', 'gdp', 'gdppp', 'life'].map((key) => {
+    const ind = INDICATORS.find((i) => i.key === key);
+    return `<div class="stat-tile"><div class="num">${fmtVal(c[key], ind)}</div>
+      <div class="lbl">${ind.label} (${ind.year})</div>
+      <div class="rank">Rank #${rankOf(c.code, key)} of ${ALL.length}</div></div>`;
+  }).join('');
+
+  const rows = INDICATORS.map((ind) => {
+    const med = medianOf(ind.key);
+    return `<div class="ind-row">
+      <div><div class="ind-name">${ind.label}</div><div class="ind-meta">${ind.source}, ${ind.year}</div></div>
+      <div>${vsMedianBar(c[ind.key], med, maxOf(ind.key), REGIONS[c.region])}
+        <div class="muted">World median ${fmtVal(med, ind)} · the dark line marks the median</div></div>
+      <div class="ind-val">${fmtVal(c[ind.key], ind)}<small>rank #${rankOf(c.code, ind.key)} of ${ALL.length}</small></div>
+    </div>`;
+  }).join('');
+
+  return `
+  <p class="eyebrow">${c.region} · ${c.code}</p>
+  <h1>${c.name}<span class="region-tag" style="background:${REGIONS[c.region]}">${c.region}</span></h1>
+  <p class="lede">A profile of ${c.name} across all 12 indicators, each shown against the
+  median of the ${ALL.length} countries in this atlas.</p>
+  <div class="grid4">${tiles}</div>
+  <div class="card"><h2>All indicators</h2>${rows}</div>
+  <div class="card"><h2>Regional peers — richest per person</h2>
+    <p class="small muted" style="margin-top:0">Other ${c.region} countries, by GDP per capita (PPP), 2023.</p>
+    <div class="tablewrap"><table class="data">
+      <thead><tr><th>Country</th><th>GDP per capita (PPP)</th><th>Life expectancy</th><th>HDI</th></tr></thead>
+      <tbody>${peers.map((p) => `<tr><td class="name">${countryLink(p)}</td><td>${fmtVal(p.gdppp, INDICATORS[2])}</td><td>${fmtVal(p.life, INDICATORS[3])}</td><td>${fmtVal(p.hdi, INDICATORS[11])}</td></tr>`).join('')}</tbody>
+    </table></div>
+    <p class="small" style="margin:12px 0 0"><a href="#/compare?c=${c.code}">Compare ${c.name} with others →</a></p>
+  </div>`;
 }
 
-// ---------------- Compare ----------------
-export function compareView(state) {
-  const selected = state.compareCodes.map(byCode).filter(Boolean);
-  const meta = indicatorMeta(state.compareIndicator);
-  const options = COUNTRIES.map((c) =>
-    `<label class="pick"><input type="checkbox" data-code="${c.code}"${selected.some((s) => s.code === c.code) ? ' checked' : ''}> ${c.name}</label>`).join('');
-  const indOptions = INDICATORS.map((m) =>
-    `<option value="${m.key}"${m.key === state.compareIndicator ? ' selected' : ''}>${m.label} (${m.year})</option>`).join('');
-  let chart = '<p class="hint">Pick two to four countries to draw the comparison.</p>';
-  let table = '';
-  if (selected.length >= 2) {
-    const groups = [{ label: meta.label, values: selected.map((c) => c[meta.key]) }];
-    chart = groupedBars(groups, selected.map((c) => c.name), { formatValue: (v) => shortValue(meta.key, v) });
-    table = `<div class="table-wrap"><table><thead><tr><th>Country</th>${INDICATORS.map((m) => `<th>${m.label}</th>`).join('')}</tr></thead><tbody>`
-      + selected.map((c) => `<tr><td><a href="#/country/${c.code}">${c.name}</a></td>`
-        + INDICATORS.map((m) => `<td class="num">${formatValue(m.key, c[m.key])}</td>`).join('') + '</tr>').join('')
-      + '</tbody></table></div>';
-  } else if (selected.length === 1) {
-    chart = `<p class="hint">${selected[0].name} is selected — add at least one more country to compare.</p>`;
+// Compare: pick up to 3 countries, see every indicator side by side.
+export function renderCompare(selected) {
+  const codes = selected.filter((c) => BY_CODE[c]).slice(0, 3);
+  const chosen = codes.map((c) => BY_CODE[c]);
+  const pickers = [0, 1, 2].map((i) => {
+    const slotOpts = ALL.map((c) =>
+      `<option value="${c.code}"${codes[i] === c.code ? ' selected' : ''}>${c.name}</option>`).join('');
+    return `<div><label class="pick" for="cmp-${i}">Country ${i + 1}</label>
+    <select id="cmp-${i}" data-slot="${i}"><option value="">— choose —</option>${slotOpts}</select></div>`;
+  }).join('');
+
+  let body = '';
+  if (chosen.length < 2) {
+    body = `<div class="card"><p>Pick at least two countries above to compare them across all 12 indicators.</p></div>`;
+  } else {
+    body = INDICATORS.map((ind) => `<div class="card"><h2>${ind.label} <span class="muted">· ${ind.source}, ${ind.year}</span></h2>
+      ${groupBars(chosen, ind, { fmt: (v) => fmtVal(v, ind) })}
+      <p class="muted" style="margin:8px 0 0">${ind.higher === 'smaller' ? 'Lower is better.' : ind.higher === 'bigger' ? 'Higher is better.' : 'No better or worse — it just describes the population.'}</p>
+    </div>`).join('');
+    body += `<div class="card"><h2>Head to head</h2><div class="tablewrap"><table class="data">
+      <thead><tr><th>Indicator</th>${chosen.map((c) => `<th>${c.name}</th>`).join('')}</tr></thead>
+      <tbody>${INDICATORS.map((ind) => `<tr><td class="name">${ind.label}</td>${chosen.map((c) => `<td>${fmtVal(c[ind.key], ind)}</td>`).join('')}</tr>`).join('')}</tbody>
+    </table></div></div>`;
   }
-  return `<section class="card">
-      <h1>Compare countries</h1>
-      <p class="lede">Pick up to four countries and one indicator. The chart and table update as you choose.</p>
-      <label class="field-label" for="compare-indicator">Indicator</label>
-      <select id="compare-indicator">${indOptions}</select>
-      ${sourceLine(meta)}
-      <div class="pick-grid">${options}</div>
-      <p class="hint">${selected.length} selected (max 4)</p>
-      ${chart}
-      ${table}
-    </section>`;
+
+  return `
+  <p class="eyebrow">Compare</p>
+  <h1>Put countries side by side</h1>
+  <p class="lede">Choose up to three countries and see every indicator next to each other —
+  the bars are scaled within each indicator, so different units never mix.</p>
+  <div class="card"><div class="grid3">${pickers}</div></div>
+  ${body}`;
 }
 
-// ---------------- Indicator ranking ----------------
-export function indicatorView(key, state) {
-  const meta = indicatorMeta(key) || INDICATORS[0];
-  const rows = COUNTRIES.slice().sort((a, b) => b[meta.key] - a[meta.key]);
-  const tabs = INDICATORS.map((m) =>
-    `<a class="chip${m.key === meta.key ? ' active' : ''}" href="#/indicator/${m.key}">${m.label}</a>`).join('');
-  const body = rows.map((c, i) => `<tr><td>${i + 1}</td><td><a href="#/country/${c.code}">${c.name}</a></td>
-      <td>${c.region}</td><td class="num">${formatValue(meta.key, c[meta.key])}</td></tr>`).join('');
-  return `<section class="card">
-      <h1>${meta.label} — ranked</h1>
-      <p class="lede">${meta.blurb}</p>
-      <div class="chips">${tabs}</div>
-      ${rankedBars(rows.map((c) => ({ label: c.name, value: c[meta.key] })), { formatValue: (v) => shortValue(meta.key, v), limit: 12 })}
-      ${sourceLine(meta)}
-    </section>
-    <section class="card">
-      <h2>Full ranking — ${meta.label} (${meta.year})</h2>
-      <div class="table-wrap"><table><thead><tr><th>#</th><th>Country</th><th>Region</th><th>${meta.label} (${meta.unit})</th></tr></thead>
-      <tbody>${body}</tbody></table></div>
-      ${sourceLine(meta)}
-    </section>`;
+export function bindCompare(root) {
+  root.querySelectorAll('select[data-slot]').forEach((sel) =>
+    sel.addEventListener('change', () => {
+      const picks = [0, 1, 2].map((i) => root.querySelector(`#cmp-${i}`).value).filter(Boolean);
+      const seen = new Set();
+      const deduped = picks.filter((c) => (seen.has(c) ? false : (seen.add(c), true)));
+      location.hash = '#/compare' + (deduped.length ? '?c=' + deduped.join(',') : '');
+    }));
 }
 
-// ---------------- Methodology ----------------
-export function methodView() {
-  return `<section class="card">
-      <h1>Methodology &amp; sources</h1>
-      <p class="lede">NationAtlas is an independent atlas of headline national statistics.
-      It is not affiliated with the World Bank, the IMF or the United Nations.</p>
-      <h2>Where the numbers come from</h2>
-      <ul class="src-list">
-        <li><strong>Population, GDP, GDP per capita</strong> — World Bank, World Development Indicators, 2024 (GDP series 2015, 2020, 2024).</li>
-        <li><strong>Inflation</strong> — IMF World Economic Outlook, consumer prices, annual average, 2024.</li>
-        <li><strong>Unemployment</strong> — ILO modelled estimates via World Bank WDI, 2024.</li>
-        <li><strong>Life expectancy at birth</strong> — World Bank WDI, 2023.</li>
-        <li><strong>CO₂ per person</strong> — Global Carbon Budget, fossil emissions, 2023.</li>
-      </ul>
-      <h2>How to read them</h2>
-      <ul class="src-list">
-        <li>Figures are rounded approximations, shown to keep the atlas readable. They are not a substitute for the source databases.</li>
-        <li>GDP is at current market prices in US dollars; converting at market exchange rates makes fast-growing economies look jumpier than they are — see the 2015–2024 charts for the trend.</li>
-        <li>Unemployment follows the ILO definition: without work, available for work, and seeking work. Definitions differ between national statistical offices.</li>
-        <li>Coverage is the 24 largest countries by population, not the whole world.</li>
-      </ul>
-      <h2>About this site</h2>
-      <p>NationAtlas is a single-page site that runs entirely from its own files — no network
-      requests, no tracking, no cookies. It works offline in a desktop or phone browser.
-      Charts are drawn as inline SVG by the site's own code. Built for make.fun's
-      national statistics site bounty, November 2026.</p>
-      <p><a class="btn" href="#/">Browse the atlas →</a></p>
-    </section>`;
+export function renderAbout() {
+  return `
+  <p class="eyebrow">Sources &amp; method</p>
+  <h1>Where the numbers come from</h1>
+  <p class="lede">Every figure in NationAtlas is a public statistic, rounded for reading.
+  Nothing is estimated by us and nothing is fetched at run time — the data
+  ships inside the site's own files.</p>
+  <div class="card"><h2>Sources by indicator</h2>
+    <div class="tablewrap"><table class="data">
+      <thead><tr><th>Indicator</th><th>Year</th><th>Source</th></tr></thead>
+      <tbody>${INDICATORS.map((i) => `<tr><td class="name">${i.label}</td><td>${i.year}</td><td>${i.source}</td></tr>`).join('')}</tbody>
+    </table></div>
+  </div>
+  <div class="card"><h2>How to read it</h2>
+    <p><strong>Ranks</strong> are out of the ${ALL.length} countries in this atlas, not the
+    world — a rank of #1 means first among these 47. <strong>“Higher is better”</strong>
+    applies where it makes sense (life expectancy, income, literacy); for CO₂
+    and unemployment, lower is better; for median age and urban share there is
+    no better or worse.</p>
+    <p><strong>GDP per capita (PPP)</strong> adjusts incomes for what money buys locally,
+    so it compares living standards better than nominal GDP per person.
+    <strong>HDI</strong> (UNDP, 0–1) blends health, schooling and income into one index.</p>
+    <p><strong>Renewable electricity</strong> is the share of a country's electricity
+    generated from renewables (Ember, 2023). <strong>Adult literacy</strong> uses each
+    country's latest UNESCO figure, 2018–2023.</p>
+  </div>
+  <div class="card"><h2>Coverage</h2>
+    <p>47 countries across 5 regions — the world's largest economies and most
+    populous nations, plus a spread of smaller ones so every region is
+    represented. Together they hold about 5.4 billion people and about 90% of
+    world GDP. Figures are rounded; for exact values consult the source
+    publications listed above.</p>
+    <p class="muted">NationAtlas is an original atlas. It is not affiliated with the World Bank,
+    the United Nations, UNDP, ILO, Ember or UNESCO, and it copies no other
+    statistics site's design or text.</p>
+  </div>`;
 }

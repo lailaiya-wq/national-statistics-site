@@ -1,28 +1,30 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NationAtlas — World Statistics Atlas</title>
-<meta name="description" content="Headline national statistics for 24 countries: population, GDP, inflation, unemployment, life expectancy and carbon — with sources, charts and comparisons. Works offline.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%2317324f'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23c96a1b'/%3E%3C/svg%3E">
+<meta name="description" content="NationAtlas: population, GDP, life expectancy, CO2 and 8 more indicators for 47 countries, with sources and years. Runs offline from its own files.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="topbar">
-  <a class="brand" href="#/"><span class="brand-mark" aria-hidden="true">◉</span> NationAtlas</a>
-  <nav aria-label="Main">
-    <a class="nav-link" data-page="overview" href="#/">Countries</a>
-    <a class="nav-link" data-page="compare" href="#/compare">Compare</a>
-    <a class="nav-link" data-page="method" href="#/method">Methodology</a>
+  <a class="brand" href="#/">
+    <span class="brand-mark" aria-hidden="true">◉</span>
+    <span class="brand-name">NationAtlas</span>
+    <span class="brand-sub">World Statistics Atlas</span>
+  </a>
+  <nav class="mainnav" aria-label="Main">
+    <a href="#/" data-nav="home">Atlas</a>
+    <a href="#/rankings" data-nav="rankings">Rankings</a>
+    <a href="#/compare" data-nav="compare">Compare</a>
+    <a href="#/about" data-nav="about">Sources &amp; method</a>
   </nav>
 </header>
 <main id="view" aria-live="polite"></main>
-<footer>
-  <p>NationAtlas — an independent atlas of headline national statistics.
-  Figures are rounded approximations; every figure carries its source and year.
-  Sources: World Bank WDI · IMF WEO · ILO · Global Carbon Budget.</p>
-  <p><a href="#/method">Methodology &amp; sources</a> · Runs offline from its own files · No tracking, no cookies</p>
+<footer class="sitefoot">
+  <p><strong>NationAtlas</strong> — 47 countries, 12 indicators. Figures: World Bank (2023, CO₂ 2022) · UN World Population Prospects 2024 · UNDP Human Development Report (HDI 2022) · ILO (2023) · Ember (2023) · UNESCO (latest). Rounded; see <a href="#/about">Sources &amp; method</a>.</p>
+  <p class="foot-note">Runs entirely offline from its own files — no network requests, no tracking, no cookies. An original atlas built for readers, not a copy of any statistics site.</p>
 </footer>
 <script type="module" src="main.js"></script>
 </body>

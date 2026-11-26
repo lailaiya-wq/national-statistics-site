@@ -4,7 +4,7 @@
 [![rank](https://make.fun/badge/best-national-statistics-site-20261126-0539/lailaiya-wq/national-statistics-site/rank.svg)](https://make.fun/bounty/best-national-statistics-site-20261126-0539/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-national-statistics-site-20261126-0539)
 [![reward](https://make.fun/badge/best-national-statistics-site-20261126-0539/lailaiya-wq/national-statistics-site/reward.svg)](https://make.fun/bounty/best-national-statistics-site-20261126-0539?utm_source=github&utm_medium=readme&utm_campaign=best-national-statistics-site-20261126-0539)
 
-NationAtlas — a world statistics atlas for 24 countries: population, GDP, GDP per person, inflation, unemployment, life expectancy and CO₂ per person, each figure with its source and year. Search and sort the full table, open any country for its profile and charts, rank any indicator, or compare up to four countries side by side. It runs offline in a desktop or phone browser from its own files — no network requests, no tracking, no cookies.
+NationAtlas — a world statistics atlas for 47 countries: population, GDP, GDP per person (PPP), life expectancy, median age, urban share, CO₂ per person, internet use, adult literacy, renewable electricity, unemployment and HDI, each figure with its source and year. Search and sort the full table, open any country for its profile and charts, rank any indicator, or compare up to three countries side by side. It runs offline in a desktop or phone browser from its own files — no network requests, no tracking, no cookies.
 
 ## Run it
 
