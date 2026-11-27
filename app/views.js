@@ -2,7 +2,8 @@
 // drops it into #view and marks the nav. All figures come from data.js.
 
 import { ALL, BY_CODE, INDICATORS, REGIONS, medianOf, rankOf } from './data.js';
-import { hbarChart, vbarChart, dotMap, groupBars, vsMedianBar } from './charts.js';
+import { TRENDS, YEARS, pctChange } from './trends.js';
+import { hbarChart, vbarChart, dotMap, groupBars, vsMedianBar, lineChart } from './charts.js';
 
 export function fmt(v, ind) {
   const n = Number(v).toFixed(ind.decimals);
@@ -45,14 +46,27 @@ export function renderHome() {
     const cs = ALL.filter((c) => c.region === r);
     return { region: r, n: cs.length, pop: cs.reduce((s, c) => s + c.pop, 0), gdp: cs.reduce((s, c) => s + c.gdp, 0) };
   });
+  // Movers since 2019: the biggest five-year changes in the atlas, computed
+  // from the trend series — fastest-growing economy and population, and the
+  // largest life-expectancy gain.
+  const byGrowth = (key) => [...ALL].sort((a, b) => pctChange(b.code, key) - pctChange(a.code, key))[0];
+  const gdpMover = byGrowth('gdp');
+  const popMover = byGrowth('pop');
+  const lifeMover = [...ALL].sort((a, b) => (TRENDS[b.code].life[4] - TRENDS[b.code].life[0]) - (TRENDS[a.code].life[4] - TRENDS[a.code].life[0]))[0];
+  const share = Math.round((totalPop / 8090) * 100);
 
   return `
-  <p class="eyebrow">47 countries · 12 indicators · 2022–2024</p>
+  <p class="eyebrow">${ALL.length} countries · ${INDICATORS.length} indicators · 2019–2024</p>
   <h1>The world, counted.</h1>
   <p class="lede">NationAtlas puts the numbers that describe a country — how many people
   live there, what it earns, how long they live, what it emits — in one place,
   with every figure sourced and dated. Pick a country, rank an indicator, or
   put three countries side by side.</p>
+  <div class="card search-card"><label for="home-q" class="pick">Find a country</label>
+    <input type="search" id="home-q" list="home-countries" placeholder="Type a country name, then press Enter…" aria-label="Find a country" autocomplete="off">
+    <datalist id="home-countries">${ALL.map((c) => `<option value="${c.name}">`).join('')}</datalist>
+    <p class="small muted" style="margin:8px 0 0">Or browse the <a href="#/rankings">rankings</a>, the <a href="#/indicators">twelve indicators</a>, or <a href="#/compare">compare three countries</a>.</p>
+  </div>
   <div class="grid4">
     <div class="stat-tile"><div class="num">${ALL.length}</div><div class="lbl">countries covered</div></div>
     <div class="stat-tile"><div class="num">${totalPop.toLocaleString('en-US')}<small> m</small></div><div class="lbl">people in these countries</div></div>
@@ -61,7 +75,7 @@ export function renderHome() {
   </div>
   <div class="card">
     <h2>Where they are</h2>
-    <p class="small muted" style="margin-top:0">Each dot is a country, sized by population. The 47 countries hold about four-fifths of humanity.</p>
+    <p class="small muted" style="margin-top:0">Each dot is a country, sized by population. The ${ALL.length} countries hold about ${share}% of humanity.</p>
     ${dotMap(ALL)}
     <p class="legend">${Object.entries(REGIONS).map(([r, col]) => `<span><span class="dot" style="background:${col}"></span>${r}</span>`).join('')}</p>
   </div>
@@ -73,6 +87,23 @@ export function renderHome() {
     <div class="card"><h2>Most people</h2>
       <p class="small muted" style="margin-top:0">Population, millions, 2023 — World Bank</p>
       ${hbarChart(topPop, { fmt: (v) => v.toLocaleString('en-US') + ' m' })}
+    </div>
+  </div>
+  <div class="card"><h2>Movers since 2019</h2>
+    <p class="small muted" style="margin-top:0">The biggest five-year changes in this atlas, 2019–2023 — World Bank.</p>
+    <div class="grid3">
+      <div class="stat-tile"><div class="lbl">Fastest-growing economy</div>
+        <div class="num" style="font-size:22px">${gdpMover.name}</div>
+        <div class="rank">GDP +${pctChange(gdpMover.code, 'gdp').toFixed(0)}% since 2019</div>
+        <div class="muted">${fmtVal(gdpMover.gdp, gdpInd)} GDP, 2023</div></div>
+      <div class="stat-tile"><div class="lbl">Fastest-growing population</div>
+        <div class="num" style="font-size:22px">${popMover.name}</div>
+        <div class="rank">Population +${pctChange(popMover.code, 'pop').toFixed(1)}% since 2019</div>
+        <div class="muted">${fmtVal(popMover.pop, popInd)} people, 2023</div></div>
+      <div class="stat-tile"><div class="lbl">Biggest life-expectancy gain</div>
+        <div class="num" style="font-size:22px">${lifeMover.name}</div>
+        <div class="rank">+${(TRENDS[lifeMover.code].life[4] - TRENDS[lifeMover.code].life[0]).toFixed(1)} years since 2019</div>
+        <div class="muted">${fmtVal(lifeMover.life, INDICATORS.find((i) => i.key === 'life'))} in 2023</div></div>
     </div>
   </div>
   <div class="card"><h2>Leaders on the things that matter</h2>
@@ -90,8 +121,24 @@ export function renderHome() {
       <thead><tr><th>Region</th><th>Countries</th><th>Population (m)</th><th>GDP (US$ bn)</th></tr></thead>
       <tbody>${regions.map((r) => `<tr><td class="name">${r.region}</td><td>${r.n}</td><td>${r.pop.toLocaleString('en-US')}</td><td>${r.gdp.toLocaleString('en-US')}</td></tr>`).join('')}</tbody>
     </table></div>
-    <p class="small" style="margin:12px 0 0"><a href="#/rankings">See the full rankings →</a> &nbsp;·&nbsp; <a href="#/compare">Compare countries →</a></p>
+    <p class="small" style="margin:12px 0 0"><a href="#/rankings">See the full rankings →</a> &nbsp;·&nbsp; <a href="#/compare">Compare countries →</a> &nbsp;·&nbsp; <a href="#/indicators">Browse the twelve indicators →</a></p>
   </div>`;
+}
+
+// Home search: typing a country name and pressing Enter jumps to its page.
+// The datalist holds all 87 names; an exact match (case-insensitive) wins,
+// otherwise the first name containing the text wins.
+export function bindHome(root) {
+  const q = root.querySelector('#home-q');
+  if (!q) return;
+  q.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    const text = q.value.trim().toLowerCase();
+    if (!text) return;
+    const exact = ALL.find((c) => c.name.toLowerCase() === text);
+    const hit = exact || ALL.find((c) => c.name.toLowerCase().includes(text));
+    if (hit) location.hash = '#/country/' + hit.code;
+  });
 }
 
 // Rankings: the full 47-country table, sortable by any indicator, with a
@@ -113,7 +160,8 @@ export function renderRankings() {
   <p class="eyebrow">Rankings</p>
   <h1>Rank every country</h1>
   <p class="lede">All ${ALL.length} countries, sorted by the indicator you choose. Click a
-  column heading to sort by it; filter by region or search by name.</p>
+  column heading to sort by it; filter by region or search by name. Each
+  indicator also has <a href="#/indicators">its own page</a> with the full ranking.</p>
   <div class="card">
     <div class="toolbar">
       <label>Rank by <select id="rank-by" aria-label="Indicator">${opts}</select></label>
@@ -179,12 +227,32 @@ export function renderCountry(code) {
   const rows = INDICATORS.map((ind) => {
     const med = medianOf(ind.key);
     return `<div class="ind-row">
-      <div><div class="ind-name">${ind.label}</div><div class="ind-meta">${ind.source}, ${ind.year}</div></div>
+      <div><div class="ind-name"><a href="#/indicator/${ind.key}">${ind.label}</a></div><div class="ind-meta">${ind.source}, ${ind.year}</div></div>
       <div>${vsMedianBar(c[ind.key], med, maxOf(ind.key), REGIONS[c.region])}
         <div class="muted">World median ${fmtVal(med, ind)} · the dark line marks the median</div></div>
       <div class="ind-val">${fmtVal(c[ind.key], ind)}<small>rank #${rankOf(c.code, ind.key)} of ${ALL.length}</small></div>
     </div>`;
   }).join('');
+
+  // Five-year trends, 2019-2023 (World Bank): GDP and population line
+  // charts, with the change since 2019 called out.
+  const t = TRENDS[c.code];
+  const gdpChg = pctChange(c.code, 'gdp');
+  const popChg = pctChange(c.code, 'pop');
+  const lifeChg = t.life[4] - t.life[0];
+  const trends = `
+  <div class="card"><h2>The last five years</h2>
+    <p class="small muted" style="margin-top:0">GDP and population, 2019–2023 — World Bank. The pandemic dip of 2020 shows in most economies.</p>
+    <div class="trend-grid">
+      <div><h3>GDP (US$ bn)</h3>${lineChart(t.gdp, YEARS, { fmt: (v) => '$' + v.toLocaleString('en-US') })}</div>
+      <div><h3>Population (millions)</h3>${lineChart(t.pop, YEARS, { fmt: (v) => v.toLocaleString('en-US'), color: '#2f5d8a' })}</div>
+    </div>
+    <p class="change-line">
+      <span class="change-chip">GDP ${gdpChg >= 0 ? '+' : ''}${gdpChg.toFixed(0)}% since 2019</span>
+      <span class="change-chip">Population ${popChg >= 0 ? '+' : ''}${popChg.toFixed(1)}% since 2019</span>
+      <span class="change-chip">Life expectancy ${lifeChg >= 0 ? '+' : ''}${lifeChg.toFixed(1)} years since 2019</span>
+    </p>
+  </div>`;
 
   return `
   <p class="eyebrow">${c.region} · ${c.code}</p>
@@ -192,6 +260,7 @@ export function renderCountry(code) {
   <p class="lede">A profile of ${c.name} across all 12 indicators, each shown against the
   median of the ${ALL.length} countries in this atlas.</p>
   <div class="grid4">${tiles}</div>
+  ${trends}
   <div class="card"><h2>All indicators</h2>${rows}</div>
   <div class="card"><h2>Regional peers — richest per person</h2>
     <p class="small muted" style="margin-top:0">Other ${c.region} countries, by GDP per capita (PPP), 2023.</p>
@@ -262,7 +331,7 @@ export function renderAbout() {
   </div>
   <div class="card"><h2>How to read it</h2>
     <p><strong>Ranks</strong> are out of the ${ALL.length} countries in this atlas, not the
-    world — a rank of #1 means first among these 47. <strong>“Higher is better”</strong>
+    world — a rank of #1 means first among these 87. <strong>“Higher is better”</strong>
     applies where it makes sense (life expectancy, income, literacy); for CO₂
     and unemployment, lower is better; for median age and urban share there is
     no better or worse.</p>
@@ -273,12 +342,17 @@ export function renderAbout() {
     generated from renewables (Ember, 2023). Ukraine's figure is Ember's latest
     available (2022), as Ember has no 2023 data for Ukraine. <strong>Adult literacy</strong> uses each
     country's latest UNESCO figure, 2018–2023.</p>
+    <p><strong>Five-year trends</strong> on each country page are population and GDP,
+    2019–2023, from the World Bank — the same series behind the “Movers since
+    2019” on the home page. The 2020 dip in most economies is the pandemic.
+    <strong>CO₂ per capita</strong> is the World Bank's published 2022 series: the Bank
+    has since archived that indicator, so 2022 is the latest vintage.</p>
   </div>
   <div class="card"><h2>Coverage</h2>
-    <p>47 countries across 5 regions — the world's largest economies and most
+    <p>${ALL.length} countries across 5 regions — the world's largest economies and most
     populous nations, plus a spread of smaller ones so every region is
-    represented. Together they hold about 6.4 billion people and about 90% of
-    world GDP. Figures are rounded; for exact values consult the source
+    represented. Together they hold about 7.0 billion people — about 86% of
+    humanity — and about 98% of world GDP. Figures are rounded; for exact values consult the source
     publications listed above.</p>
     <p class="muted">NationAtlas is an original atlas. It is not affiliated with the World Bank,
     the United Nations, UNDP, ILO, Ember or UNESCO, and it copies no other

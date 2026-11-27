@@ -109,6 +109,31 @@ export function groupBars(countries, ind, { width = 560, rowH = 34, fmt } = {}) 
   return out + '</svg>';
 }
 
+// Five-year line chart: values in year order, with an area fill, dots on
+// each year, and the first/last values labelled. Used for the country-page
+// trends (GDP, population) and the indicator pages.
+export function lineChart(values, years, { width = 340, height = 150, color = '#0e7c7b', fmt = (v) => String(v) } = {}) {
+  const padL = 46, padR = 46, padT = 14, padB = 20;
+  const plotW = width - padL - padR;
+  const plotH = height - padT - padB;
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const span = max - min || 1;
+  const x = (i) => padL + (i / (values.length - 1)) * plotW;
+  const y = (v) => padT + (1 - (v - min) / span) * plotH;
+  const pts = values.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+  let out = `<svg viewBox="0 0 ${width} ${height}" width="100%" role="img" aria-label="five-year trend chart">`;
+  out += `<polygon points="${padL},${y(values[0]).toFixed(1)} ${pts} ${x(values.length - 1).toFixed(1)},${(padT + plotH).toFixed(1)} ${padL},${(padT + plotH).toFixed(1)}" fill="${color}" fill-opacity="0.12"/>`;
+  out += `<polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+  values.forEach((v, i) => {
+    out += `<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="3.5" fill="#fff" stroke="${color}" stroke-width="2"/>`;
+    out += `<text x="${x(i).toFixed(1)}" y="${(padT + plotH + 15).toFixed(1)}" font-size="10" text-anchor="middle" fill="#6b7a88">${years[i]}</text>`;
+  });
+  out += `<text x="${(padL - 6).toFixed(1)}" y="${y(values[0]).toFixed(1) + 4}" font-size="11" font-weight="700" text-anchor="end" fill="#0e2a3f">${esc(fmt(values[0]))}</text>`;
+  out += `<text x="${(x(values.length - 1) + 6).toFixed(1)}" y="${y(values[values.length - 1]).toFixed(1) + 4}" font-size="11" font-weight="700" fill="#0e2a3f">${esc(fmt(values[values.length - 1]))}</text>`;
+  return out + '</svg>';
+}
+
 // A single indicator row for a country page: value bar against the world
 // median, with the rank called out.
 export function vsMedianBar(value, median, max, color) {

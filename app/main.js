@@ -1,8 +1,9 @@
 // NationAtlas boot — hash router, no framework, no network.
 // Routes: #/ (atlas home) · #/rankings · #/country/CODE · #/compare?c=A,B,C
-// · #/about. Unknown routes fall back to home.
+// · #/indicators · #/indicator/KEY · #/about. Unknown routes fall back to home.
 
-import { renderHome, renderRankings, bindRankings, renderCountry, renderCompare, bindCompare, renderAbout } from './views.js';
+import { renderHome, bindHome, renderRankings, bindRankings, renderCountry, renderCompare, bindCompare, renderAbout } from './views.js';
+import { renderIndicators, renderIndicator } from './indicators.js';
 
 const view = document.querySelector('#view');
 
@@ -26,6 +27,12 @@ function route() {
     view.innerHTML = renderRankings();
     bindRankings(view);
     setActiveNav('rankings');
+  } else if (page === 'indicators') {
+    view.innerHTML = renderIndicators();
+    setActiveNav('indicators');
+  } else if (page === 'indicator' && arg) {
+    view.innerHTML = renderIndicator(arg.toLowerCase());
+    setActiveNav('indicators');
   } else if (page === 'country' && arg) {
     view.innerHTML = renderCountry(arg.toUpperCase());
     setActiveNav('home');
@@ -39,6 +46,7 @@ function route() {
     setActiveNav('about');
   } else {
     view.innerHTML = renderHome();
+    bindHome(view);
     setActiveNav('home');
   }
   document.title = 'NationAtlas — World Statistics Atlas';

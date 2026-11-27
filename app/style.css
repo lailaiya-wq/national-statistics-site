@@ -102,6 +102,23 @@ select { width: 100%; }
 
 /* Indicator rows on country pages */
 .ind-row { display: grid; grid-template-columns: 210px 1fr 130px; gap: 12px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.ind-row .ind-name a { color: var(--ink); text-decoration: none; }
+.ind-row .ind-name a:hover { color: var(--teal-dark); text-decoration: underline; }
+
+/* Home search */
+.search-card input[type="search"] { width: 100%; font-size: 17px; padding: 11px 14px; }
+
+/* Five-year trend charts on country pages */
+.trend-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.trend-grid h3 { font-size: 14px; color: var(--ink-soft); margin: 0 0 4px; }
+.change-line { margin: 14px 0 0; display: flex; gap: 8px; flex-wrap: wrap; }
+.change-chip { display: inline-block; font-size: 13px; font-weight: 700; color: var(--teal-dark); background: #e2f2f1; border-radius: 20px; padding: 5px 12px; }
+
+/* Indicator index cards */
+.ind-card h2 { margin-bottom: 2px; }
+.ind-card h2 a { color: var(--ink); text-decoration: none; }
+.ind-card h2 a:hover { color: var(--teal-dark); text-decoration: underline; }
+.ind-top { font-size: 14px; }
 .ind-row:last-child { border-bottom: 0; }
 .ind-row .ind-name { font-weight: 700; }
 .ind-row .ind-meta { font-size: 12px; color: var(--muted); }
@@ -117,7 +134,7 @@ select { width: 100%; }
 /* Phones */
 @media (max-width: 720px) {
   h1 { font-size: 27px; }
-  .grid2, .grid3, .grid4 { grid-template-columns: 1fr; }
+  .grid2, .grid3, .grid4, .trend-grid { grid-template-columns: 1fr; }
   .topbar { padding: 10px 14px; }
   .brand-sub { display: none; }
   main { padding: 16px 14px 4px; }
