@@ -47,6 +47,24 @@ a:hover { text-decoration-thickness: 2px; }
 .mainnav a:hover { background: #1d435c; color: #fff; }
 .mainnav a.active { background: var(--teal); color: #fff; }
 
+/* Home hero — the title, lede and search sit on one deep-navy panel, so
+   the cover opens as a designed atlas front page instead of plain paper. */
+.hero {
+  background: var(--ink); border-radius: var(--radius);
+  padding: 22px 24px 20px; margin-bottom: 18px;
+}
+.hero h1 { color: #fff; }
+.hero .lede { color: #c9d6de; }
+.hero .eyebrow { color: var(--amber); }
+.hero .search-card { margin-bottom: 0; }
+
+/* Dark map card — the dot map's signature visual on navy, labels pale.
+   (Specificity beats .card, which is defined earlier in this file.) */
+.card.map-card { background: var(--ink); border-color: var(--ink); }
+.map-card h2 { color: #fff; }
+.map-card .muted { color: #b9c9d4; }
+.map-card .legend { color: #dbe6ec; }
+
 /* Layout */
 main { max-width: 1080px; margin: 0 auto; padding: 22px 20px 8px; }
 h1 { font-size: 34px; line-height: 1.15; margin: 6px 0 8px; }
@@ -61,7 +79,7 @@ h3 { font-size: 16px; margin: 0 0 6px; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
 .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
 .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
-.stat-tile { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; }
+.stat-tile { background: var(--card); border: 1px solid var(--line); border-top: 3px solid var(--amber); border-radius: var(--radius); padding: 14px 16px; }
 .stat-tile .num { font-size: 30px; font-weight: 800; line-height: 1.1; color: var(--ink); }
 .stat-tile .num small { font-size: 14px; font-weight: 600; color: var(--muted); }
 .stat-tile .lbl { font-size: 13px; color: var(--muted); margin-top: 2px; }
@@ -149,6 +167,8 @@ select { width: 100%; }
 /* Phones */
 @media (max-width: 720px) {
   h1 { font-size: 27px; }
+  .hero { padding: 14px 12px; }
+  .hero .search-card input[type="search"] { font-size: 15px; }
   .grid2, .grid3, .grid4, .trend-grid { grid-template-columns: 1fr; }
   .topbar { padding: 10px 14px; flex-wrap: nowrap; }
   .mainnav { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
