@@ -105,6 +105,12 @@ select { width: 100%; }
 .ind-row .ind-name a { color: var(--ink); text-decoration: none; }
 .ind-row .ind-name a:hover { color: var(--teal-dark); text-decoration: underline; }
 
+/* Country page "In brief" summary */
+.brief {
+  border-left: 3px solid var(--teal); padding: 2px 0 2px 12px;
+  margin: 0 0 14px; color: var(--ink-soft); font-size: 16px;
+}
+
 /* Home search */
 .search-card { padding: 12px 16px; margin-bottom: 14px; }
 .search-card input[type="search"] { width: 100%; font-size: 17px; padding: 10px 14px; }
