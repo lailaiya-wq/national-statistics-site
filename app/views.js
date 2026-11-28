@@ -64,8 +64,8 @@ export function renderHome({ TRENDS, pctChange }) {
   what it earns, how long they live, what it emits — in one place, every
   figure sourced and dated.</p>
   <div class="card search-card"><label for="home-q" class="pick">Find a country</label>
-    <input type="search" id="home-q" list="home-countries" placeholder="Search a country, then press Enter" aria-label="Find a country" autocomplete="off">
-    <datalist id="home-countries">${ALL.map((c) => `<option value="${c.name}">`).join('')}</datalist>
+    <input type="search" id="home-q" placeholder="Search a country, then press Enter" aria-label="Find a country" autocomplete="off">
+    <div id="home-suggest" class="suggest" role="listbox" aria-label="Matching countries"></div>
     <p class="small muted" style="margin:8px 0 0">Or browse the <a href="#/rankings">rankings</a>, the <a href="#/indicators">twelve indicators</a>, or <a href="#/compare">compare three countries</a>.</p>
   </div>
   <div class="grid4">
@@ -126,12 +126,23 @@ export function renderHome({ TRENDS, pctChange }) {
   </div>`;
 }
 
-// Home search: typing a country name and pressing Enter jumps to its page.
-// The datalist holds all 87 names; an exact match (case-insensitive) wins,
-// otherwise the first name containing the text wins.
+// Home search: typing shows live suggestions (up to 6 matching countries,
+// each a link to its page); pressing Enter jumps to the exact match, or the
+// first name containing the text. The live list replaces the datalist, which
+// behaves poorly on phones.
 export function bindHome(root) {
   const q = root.querySelector('#home-q');
   if (!q) return;
+  const box = root.querySelector('#home-suggest');
+  const renderSuggest = () => {
+    const text = q.value.trim().toLowerCase();
+    if (!text || text.length < 2) { box.innerHTML = ''; return; }
+    const hits = ALL.filter((c) => c.name.toLowerCase().includes(text)).slice(0, 6);
+    box.innerHTML = hits.map((c) =>
+      `<a href="#/country/${c.code}" role="option">${c.name}<span>${c.region} · ${c.pop.toLocaleString('en-US')} m people</span></a>`).join('')
+      || '<span class="suggest-none">No country matches that name.</span>';
+  };
+  q.addEventListener('input', renderSuggest);
   q.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter') return;
     const text = q.value.trim().toLowerCase();
@@ -222,6 +233,12 @@ export function renderCountry(code, { TRENDS, YEARS, pctChange }) {
   if (!c) return `<h1>Country not found</h1><p><a href="#/rankings">Back to the rankings →</a></p>`;
   const peers = ALL.filter((x) => x.region === c.region && x.code !== c.code)
     .sort((a, b) => b.gdppp - a.gdppp).slice(0, 5);
+  // Alphabetical neighbours, so a reader can walk through the atlas one
+  // country at a time without going back to the rankings.
+  const byName = [...ALL].sort((a, b) => a.name.localeCompare(b.name));
+  const at = byName.findIndex((x) => x.code === c.code);
+  const prevC = byName[(at - 1 + byName.length) % byName.length];
+  const nextC = byName[(at + 1) % byName.length];
   const maxOf = (key) => Math.max(...ALL.map((x) => x[key]));
 
   const tiles = ['pop', 'gdp', 'gdppp', 'life'].map((key) => {
@@ -278,6 +295,11 @@ export function renderCountry(code, { TRENDS, YEARS, pctChange }) {
       <tbody>${peers.map((p) => `<tr><td class="name">${countryLink(p)}</td><td>${fmtVal(p.gdppp, INDICATORS[2])}</td><td>${fmtVal(p.life, INDICATORS[3])}</td><td>${fmtVal(p.hdi, INDICATORS[11])}</td></tr>`).join('')}</tbody>
     </table></div>
     <p class="small" style="margin:12px 0 0"><a href="#/compare?c=${c.code}">Compare ${c.name} with others →</a></p>
+  </div>
+  <div class="card countrynav">
+    <a href="#/country/${prevC.code}">← ${prevC.name}</a>
+    <a href="#/rankings">All ${ALL.length} countries</a>
+    <a href="#/country/${nextC.code}">${nextC.name} →</a>
   </div>`;
 }
 
