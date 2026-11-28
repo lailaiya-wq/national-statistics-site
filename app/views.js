@@ -2,7 +2,6 @@
 // drops it into #view and marks the nav. All figures come from data.js.
 
 import { ALL, BY_CODE, INDICATORS, REGIONS, medianOf, rankOf } from './data.js';
-import { TRENDS, YEARS, pctChange } from './trends.js';
 import { hbarChart, vbarChart, dotMap, groupBars, vsMedianBar, lineChart } from './charts.js';
 
 export function fmt(v, ind) {
@@ -35,7 +34,10 @@ function leaderCard(title, country, key, note) {
     + `<div class="muted">${note}</div></div>`;
 }
 
-export function renderHome() {
+// renderHome / renderCountry take the trends bundle ({ TRENDS, YEARS,
+// pctChange }) as an argument: main.js loads trends.js lazily, only when a
+// route that needs it is opened, so the first load stays lean.
+export function renderHome({ TRENDS, pctChange }) {
   const gdpInd = INDICATORS.find((i) => i.key === 'gdp');
   const popInd = INDICATORS.find((i) => i.key === 'pop');
   const totalPop = ALL.reduce((s, c) => s + c.pop, 0);
@@ -210,7 +212,7 @@ function refreshRankings(keepFocus = false) {
 
 // Country page: profile tiles, all 12 indicators against the world median,
 // and the country's regional peers by GDP per capita.
-export function renderCountry(code) {
+export function renderCountry(code, { TRENDS, YEARS, pctChange }) {
   const c = BY_CODE[code];
   if (!c) return `<h1>Country not found</h1><p><a href="#/rankings">Back to the rankings →</a></p>`;
   const peers = ALL.filter((x) => x.region === c.region && x.code !== c.code)
