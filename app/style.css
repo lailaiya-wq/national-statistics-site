@@ -26,8 +26,10 @@ body {
 a { color: var(--teal-dark); }
 a:hover { text-decoration-thickness: 2px; }
 
-/* Top bar */
+/* Top bar — sticks to the top while scrolling, so the nav is always at hand
+   on the long rankings and indicator tables. */
 .topbar {
+  position: sticky; top: 0; z-index: 20;
   display: flex; align-items: center; justify-content: space-between;
   gap: 16px; flex-wrap: wrap;
   padding: 12px 22px;
@@ -108,6 +110,18 @@ select { width: 100%; }
 /* Home search */
 .search-card { padding: 12px 16px; margin-bottom: 14px; }
 .search-card input[type="search"] { width: 100%; font-size: 17px; padding: 10px 14px; }
+.suggest { margin-top: 6px; }
+.suggest a {
+  display: flex; justify-content: space-between; gap: 12px;
+  padding: 8px 12px; border-radius: 8px; text-decoration: none;
+  color: var(--ink); font-weight: 700; font-size: 15px;
+}
+.suggest a:hover { background: #f0f6f6; }
+.suggest a span { font-weight: 400; font-size: 13px; color: var(--muted); }
+.suggest-none { display: block; padding: 8px 12px; font-size: 13px; color: var(--muted); }
+
+/* Country page prev/next walk */
+.countrynav { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 
 /* Five-year trend charts on country pages */
 .trend-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
