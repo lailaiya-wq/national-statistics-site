@@ -42,6 +42,11 @@ export function renderHome({ TRENDS, pctChange }) {
   const popInd = INDICATORS.find((i) => i.key === 'pop');
   const totalPop = ALL.reduce((s, c) => s + c.pop, 0);
   const totalGdp = ALL.reduce((s, c) => s + c.gdp, 0);
+  // Share of world population (2023, ~8,090m) — the map caption's "about 86%".
+  // NOTE: a module-level function named `share` exists below (country share
+  // lines); this local const must stay, or ${share} in the caption below
+  // stringifies that function into the page.
+  const share = Math.round((totalPop / 8090) * 100);
   const topGdp = topBy('gdp', 5).map((c) => ({ label: c.name, value: c.gdp, color: REGIONS[c.region] }));
   const topPop = topBy('pop', 5).map((c) => ({ label: c.name, value: c.pop, color: REGIONS[c.region] }));
   const regions = Object.keys(REGIONS).map((r) => {
@@ -145,7 +150,7 @@ export function bindHome(root) {
     if (!text || text.length < 2) { box.innerHTML = ''; return; }
     const hits = ALL.filter((c) => c.name.toLowerCase().includes(text)).slice(0, 6);
     box.innerHTML = hits.map((c) =>
-      `<a href="#/country/${c.code}" role="option">${c.name}<span>${c.region} · ${c.pop.toLocaleString('en-US')} m people</span></a>`).join('')
+      `<a href="#/country/${c.code}" role="option">${c.name} <span>${c.region} · ${c.pop.toLocaleString('en-US')} m people</span></a>`).join('')
       || '<span class="suggest-none">No country matches that name.</span>';
   };
   q.addEventListener('input', renderSuggest);
