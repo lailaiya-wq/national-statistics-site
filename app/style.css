@@ -109,7 +109,7 @@ select { width: 100%; }
 .search-card input[type="search"] { width: 100%; font-size: 17px; padding: 11px 14px; }
 
 /* Five-year trend charts on country pages */
-.trend-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.trend-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
 .trend-grid h3 { font-size: 14px; color: var(--ink-soft); margin: 0 0 4px; }
 .change-line { margin: 14px 0 0; display: flex; gap: 8px; flex-wrap: wrap; }
 .change-chip { display: inline-block; font-size: 13px; font-weight: 700; color: var(--teal-dark); background: #e2f2f1; border-radius: 20px; padding: 5px 12px; }

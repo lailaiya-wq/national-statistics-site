@@ -8,8 +8,8 @@
 // Ember's latest available (2022): Ember has no 2023 data for Ukraine.
 
 export const INDICATORS = [
-  { key: 'pop',    label: 'Population',            unit: 'million', year: 2023, source: 'World Bank', decimals: 0, higher: 'bigger' },
-  { key: 'gdp',    label: 'GDP',                   unit: 'US$ bn',  year: 2023, source: 'World Bank', decimals: 0, higher: 'bigger' },
+  { key: 'pop',    label: 'Population',            unit: 'million', year: 2023, source: 'World Bank', decimals: 0, higher: 'none' },
+  { key: 'gdp',    label: 'GDP',                   unit: 'US$ bn',  year: 2023, source: 'World Bank', decimals: 0, higher: 'none' },
   { key: 'gdppp',  label: 'GDP per capita (PPP)',  unit: 'int$',    year: 2023, source: 'World Bank', decimals: 0, higher: 'bigger' },
   { key: 'life',   label: 'Life expectancy',       unit: 'years',   year: 2023, source: 'World Bank', decimals: 1, higher: 'bigger' },
   { key: 'medage', label: 'Median age',            unit: 'years',   year: 2024, source: 'UN WPP',     decimals: 1, higher: 'none' },

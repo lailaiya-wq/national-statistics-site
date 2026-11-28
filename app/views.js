@@ -208,6 +208,12 @@ function refreshRankings(keepFocus = false) {
   }
 }
 
+// Share of the atlas total for one indicator, in percent (one decimal).
+function share(value, key) {
+  const total = ALL.reduce((s, c) => s + c[key], 0);
+  return ((value / total) * 100).toFixed(1);
+}
+
 // Country page: profile tiles, all 12 indicators against the world median,
 // and the country's regional peers by GDP per capita.
 export function renderCountry(code) {
@@ -234,18 +240,19 @@ export function renderCountry(code) {
     </div>`;
   }).join('');
 
-  // Five-year trends, 2019-2023 (World Bank): GDP and population line
-  // charts, with the change since 2019 called out.
+  // Five-year trends, 2019-2023 (World Bank): GDP, population and life
+  // expectancy line charts, with the change since 2019 called out.
   const t = TRENDS[c.code];
   const gdpChg = pctChange(c.code, 'gdp');
   const popChg = pctChange(c.code, 'pop');
   const lifeChg = t.life[4] - t.life[0];
   const trends = `
   <div class="card"><h2>The last five years</h2>
-    <p class="small muted" style="margin-top:0">GDP and population, 2019–2023 — World Bank. The pandemic dip of 2020 shows in most economies.</p>
+    <p class="small muted" style="margin-top:0">GDP, population and life expectancy, 2019–2023 — World Bank. The pandemic dip of 2020 shows in most economies, and in life expectancy too.</p>
     <div class="trend-grid">
       <div><h3>GDP (US$ bn)</h3>${lineChart(t.gdp, YEARS, { fmt: (v) => '$' + v.toLocaleString('en-US') })}</div>
       <div><h3>Population (millions)</h3>${lineChart(t.pop, YEARS, { fmt: (v) => v.toLocaleString('en-US'), color: '#2f5d8a' })}</div>
+      <div><h3>Life expectancy (years)</h3>${lineChart(t.life, YEARS, { fmt: (v) => v.toFixed(1), color: '#c07a1a' })}</div>
     </div>
     <p class="change-line">
       <span class="change-chip">GDP ${gdpChg >= 0 ? '+' : ''}${gdpChg.toFixed(0)}% since 2019</span>
@@ -259,6 +266,7 @@ export function renderCountry(code) {
   <h1>${c.name}<span class="region-tag" style="background:${REGIONS[c.region]}">${c.region}</span></h1>
   <p class="lede">A profile of ${c.name} across all 12 indicators, each shown against the
   median of the ${ALL.length} countries in this atlas.</p>
+  <p class="small">Share of the atlas: ${c.name} holds ${share(c.pop, 'pop')}% of the people and ${share(c.gdp, 'gdp')}% of the GDP of the ${ALL.length} countries here.</p>
   <div class="grid4">${tiles}</div>
   ${trends}
   <div class="card"><h2>All indicators</h2>${rows}</div>
@@ -342,9 +350,10 @@ export function renderAbout() {
     generated from renewables (Ember, 2023). Ukraine's figure is Ember's latest
     available (2022), as Ember has no 2023 data for Ukraine. <strong>Adult literacy</strong> uses each
     country's latest UNESCO figure, 2018–2023.</p>
-    <p><strong>Five-year trends</strong> on each country page are population and GDP,
-    2019–2023, from the World Bank — the same series behind the “Movers since
-    2019” on the home page. The 2020 dip in most economies is the pandemic.
+    <p><strong>Five-year trends</strong> on each country page are population, GDP
+    and life expectancy, 2019–2023, from the World Bank — the same series behind the “Movers since
+    2019” on the home page. The 2020 dip in most economies is the pandemic,
+    and it shows in life expectancy too.
     <strong>CO₂ per capita</strong> is the World Bank's published 2022 series: the Bank
     has since archived that indicator, so 2022 is the latest vintage.</p>
   </div>

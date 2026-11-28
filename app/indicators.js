@@ -2,7 +2,7 @@
 // An indicator page shows the top 10, then every country ranked, with the
 // source and year up front and one paragraph saying what the figure means.
 
-import { ALL, INDICATORS, REGIONS } from './data.js';
+import { ALL, INDICATORS, REGIONS, medianOf } from './data.js';
 import { hbarChart } from './charts.js';
 import { fmt } from './views.js';
 
@@ -55,11 +55,16 @@ export function renderIndicator(key) {
   if (!ind) return `<h1>Indicator not found</h1><p><a href="#/indicators">Back to all indicators →</a></p>`;
   const sorted = [...ALL].sort((a, b) => (ind.higher === 'smaller' ? a[ind.key] - b[ind.key] : b[ind.key] - a[ind.key]));
   const top10 = sorted.slice(0, 10).map((c) => ({ label: c.name, value: c[ind.key], color: REGIONS[c.region] }));
+  const med = medianOf(ind.key);
+  const byValue = [...ALL].sort((a, b) => a[ind.key] - b[ind.key]);
+  const lo = byValue[0];
+  const hi = byValue[byValue.length - 1];
 
   return `
   <p class="eyebrow">Indicator · ${ind.source}, ${ind.year}</p>
   <h1>${ind.label}</h1>
   <p class="lede">${EXPLAINERS[ind.key]} ${ind.higher === 'smaller' ? 'Lower is better here.' : ind.higher === 'bigger' ? 'Higher is better here.' : 'There is no better or worse — it describes the population.'}</p>
+  <p class="small">Across the ${ALL.length} countries: world median ${fmtVal(med, ind)} · from ${fmtVal(lo[ind.key], ind)} (${lo.name}) to ${fmtVal(hi[ind.key], ind)} (${hi.name}).</p>
   <div class="card"><h2>Top 10</h2>
     ${hbarChart(top10, { fmt: (v) => fmtVal(v, ind) })}
   </div>
