@@ -47,18 +47,23 @@ export function vbarChart(rows, { width = 560, height = 220, fmt = (v) => String
 }
 
 // Stylised world map: one dot per country, sized by population, coloured by
-// region. Equirectangular projection of the centroid lat/lon.
-export function dotMap(countries, { width = 760, height = 340 } = {}) {
+// region. Equirectangular projection of the centroid lat/lon. With dark:true
+// the panel is deep navy (for the dark map card on the home page): the
+// graticule turns faint white and the labels go pale so they stay legible.
+export function dotMap(countries, { width = 760, height = 340, dark = false } = {}) {
   const px = (lon) => ((lon + 180) / 360) * width;
   const py = (lat) => ((90 - lat) / 180) * height;
+  const bg = dark ? '#14344e' : '#dcebf0';
+  const grid = dark ? 'rgba(255,255,255,0.13)' : '#ffffff';
+  const labelFill = dark ? '#e8eef2' : '#33414d';
   let out = `<svg viewBox="0 0 ${width} ${height}" width="100%" role="img" aria-label="world map of countries">`;
-  out += `<rect x="0" y="0" width="${width}" height="${height}" rx="10" fill="#dcebf0"/>`;
+  out += `<rect x="0" y="0" width="${width}" height="${height}" rx="10" fill="${bg}"/>`;
   // Faint graticule so the map reads as a map.
   for (let lon = -150; lon <= 150; lon += 30) {
-    out += `<line x1="${px(lon)}" y1="0" x2="${px(lon)}" y2="${height}" stroke="#ffffff" stroke-width="1" opacity="0.7"/>`;
+    out += `<line x1="${px(lon)}" y1="0" x2="${px(lon)}" y2="${height}" stroke="${grid}" stroke-width="1" opacity="0.7"/>`;
   }
   for (let lat = -60; lat <= 60; lat += 30) {
-    out += `<line x1="0" y1="${py(lat)}" x2="${width}" y2="${py(lat)}" stroke="#ffffff" stroke-width="1" opacity="0.7"/>`;
+    out += `<line x1="0" y1="${py(lat)}" x2="${width}" y2="${py(lat)}" stroke="${grid}" stroke-width="1" opacity="0.7"/>`;
   }
   for (const c of countries) {
     const r = 3 + Math.sqrt(c.pop) * 0.55;
@@ -84,7 +89,7 @@ export function dotMap(countries, { width = 760, height = 340 } = {}) {
     const r = 3 + Math.sqrt(c.pop) * 0.55;
     const x = dx === 0 ? px(c.lon) : px(c.lon) + r + 5;
     const y = dy === 1 ? py(c.lat) + r + 14 : dy === -1 ? py(c.lat) - r - 7 : py(c.lat) + 4;
-    out += `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="11" text-anchor="${anchor}" fill="#33414d" stroke="#dcebf0" stroke-width="3" paint-order="stroke">${esc(c.name)}</text>`;
+    out += `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="11" text-anchor="${anchor}" fill="${labelFill}" stroke="${bg}" stroke-width="3" paint-order="stroke">${esc(c.name)}</text>`;
   }
   out += '</svg>';
   return out;

@@ -58,6 +58,7 @@ export function renderHome({ TRENDS, pctChange }) {
   const share = Math.round((totalPop / 8090) * 100);
 
   return `
+  <div class="hero">
   <p class="eyebrow">${ALL.length} countries · ${INDICATORS.length} indicators · 2019–2024</p>
   <h1>The world, counted.</h1>
   <p class="lede">The numbers that describe a country — how many people live there,
@@ -68,16 +69,17 @@ export function renderHome({ TRENDS, pctChange }) {
     <datalist id="home-countries">${ALL.map((c) => `<option value="${c.name}">`).join('')}</datalist>
     <p class="small muted" style="margin:8px 0 0">Or browse the <a href="#/rankings">rankings</a>, the <a href="#/indicators">twelve indicators</a>, or <a href="#/compare">compare three countries</a>.</p>
   </div>
+  </div>
   <div class="grid4">
     <div class="stat-tile"><div class="num">${ALL.length}</div><div class="lbl">countries covered</div></div>
     <div class="stat-tile"><div class="num">${totalPop.toLocaleString('en-US')}<small> m</small></div><div class="lbl">people in these countries</div></div>
     <div class="stat-tile"><div class="num">$${(totalGdp / 1000).toFixed(1)}<small> tn</small></div><div class="lbl">combined GDP, 2023</div></div>
     <div class="stat-tile"><div class="num">${INDICATORS.length}</div><div class="lbl">indicators per country</div></div>
   </div>
-  <div class="card">
+  <div class="card map-card">
     <h2>Where they are</h2>
     <p class="small muted" style="margin-top:0">Each dot is a country, sized by population. The ${ALL.length} countries hold about ${share}% of humanity.</p>
-    ${dotMap(ALL)}
+    ${dotMap(ALL, { dark: true })}
     <p class="legend">${Object.entries(REGIONS).map(([r, col]) => `<span><span class="dot" style="background:${col}"></span>${r}</span>`).join('')}</p>
   </div>
   <div class="grid2">
