@@ -55,7 +55,10 @@ export function renderHome({ TRENDS, pctChange }) {
   const gdpMover = byGrowth('gdp');
   const popMover = byGrowth('pop');
   const lifeMover = [...ALL].sort((a, b) => (TRENDS[b.code].life[4] - TRENDS[b.code].life[0]) - (TRENDS[a.code].life[4] - TRENDS[a.code].life[0]))[0];
-  const share = Math.round((totalPop / 8090) * 100);
+  // The two most populous countries, and the share of the atlas they hold
+  // together — one computed fact that gives the whole atlas its scale.
+  const top2pop = [...ALL].sort((a, b) => b.pop - a.pop).slice(0, 2);
+  const top2share = (((top2pop[0].pop + top2pop[1].pop) / totalPop) * 100).toFixed(1);
 
   return `
   <div class="hero">
@@ -108,6 +111,7 @@ export function renderHome({ TRENDS, pctChange }) {
         <div class="rank">+${(TRENDS[lifeMover.code].life[4] - TRENDS[lifeMover.code].life[0]).toFixed(1)} years since 2019</div>
         <div class="muted">${fmtVal(lifeMover.life, INDICATORS.find((i) => i.key === 'life'))} in 2023</div></div>
     </div>
+    <p class="small" style="margin:12px 0 0">${top2pop[0].name} and ${top2pop[1].name} together hold ${top2share}% of the people in this atlas.</p>
   </div>
   <div class="card"><h2>Leaders on the things that matter</h2>
     <div class="grid3">
@@ -222,6 +226,27 @@ function refreshRankings(keepFocus = false) {
   }
 }
 
+// "In brief" — a two-sentence plain-language summary computed from the
+// country's own figures: its two best ranks in the atlas, and the
+// 'higher is better' indicator where it sits furthest from the world median
+// (the most below it, or if none is below, the most above it). The contrast
+// indicator is never one of the two best ranks, so the second sentence adds
+// new information instead of repeating the first.
+function briefFor(c) {
+  const ranked = INDICATORS.map((ind) => ({ ind, rank: rankOf(c.code, ind.key) }))
+    .sort((a, b) => a.rank - b.rank || INDICATORS.indexOf(a.ind) - INDICATORS.indexOf(b.ind));
+  const [best, second] = ranked;
+  const topKeys = new Set([best.ind.key, second.ind.key]);
+  const contrast = INDICATORS
+    .filter((ind) => ind.higher === 'bigger' && !topKeys.has(ind.key))
+    .map((ind) => ({ ind, gap: (c[ind.key] - medianOf(ind.key)) / medianOf(ind.key) }))
+    .sort((a, b) => (a.gap < 0 && b.gap < 0 ? a.gap - b.gap : a.gap < 0 ? -1 : b.gap < 0 ? 1 : b.gap - a.gap))[0];
+  const first = `In brief — ${c.name} ranks #${best.rank} of ${ALL.length} for ${best.ind.label} and #${second.rank} for ${second.ind.label}.`;
+  const dir = contrast.gap < 0 ? 'below' : 'above';
+  const second2 = `Its ${contrast.ind.label} of ${fmtVal(c[contrast.ind.key], contrast.ind)} sits ${dir} the world median of ${fmtVal(medianOf(contrast.ind.key), contrast.ind)}.`;
+  return first + ' ' + second2;
+}
+
 // Share of the atlas total for one indicator, in percent (one decimal).
 function share(value, key) {
   const total = ALL.reduce((s, c) => s + c[key], 0);
@@ -286,6 +311,7 @@ export function renderCountry(code, { TRENDS, YEARS, pctChange }) {
   <h1>${c.name}<span class="region-tag" style="background:${REGIONS[c.region]}">${c.region}</span></h1>
   <p class="lede">A profile of ${c.name} across all 12 indicators, each shown against the
   median of the ${ALL.length} countries in this atlas.</p>
+  <p class="brief">${briefFor(c)}</p>
   <p class="small">Share of the atlas: ${c.name} holds ${share(c.pop, 'pop')}% of the people and ${share(c.gdp, 'gdp')}% of the GDP of the ${ALL.length} countries here.</p>
   <div class="grid4">${tiles}</div>
   ${trends}
@@ -320,10 +346,18 @@ export function renderCompare(selected) {
   if (chosen.length < 2) {
     body = `<div class="card"><p>Pick at least two countries above to compare them across all 12 indicators.</p></div>`;
   } else {
-    body = INDICATORS.map((ind) => `<div class="card"><h2>${ind.label} <span class="muted">· ${ind.source}, ${ind.year}</span></h2>
+    body = INDICATORS.map((ind) => {
+      // The leader among the chosen countries, by the indicator's direction.
+      const leader = ind.higher === 'smaller'
+        ? chosen.reduce((a, b) => (a[ind.key] < b[ind.key] ? a : b))
+        : chosen.reduce((a, b) => (a[ind.key] > b[ind.key] ? a : b));
+      const word = ind.higher === 'smaller' ? 'Lowest' : ind.higher === 'bigger' ? 'Highest' : 'Largest';
+      return `<div class="card"><h2>${ind.label} <span class="muted">· ${ind.source}, ${ind.year}</span></h2>
       ${groupBars(chosen, ind, { fmt: (v) => fmtVal(v, ind) })}
+      <p class="small" style="margin:8px 0 0">${word} among these: <strong>${leader.name}</strong> — ${fmtVal(leader[ind.key], ind)}.</p>
       <p class="muted" style="margin:8px 0 0">${ind.higher === 'smaller' ? 'Lower is better.' : ind.higher === 'bigger' ? 'Higher is better.' : 'No better or worse — it just describes the population.'}</p>
-    </div>`).join('');
+    </div>`;
+    }).join('');
     body += `<div class="card"><h2>Head to head</h2><div class="tablewrap"><table class="data">
       <thead><tr><th>Indicator</th>${chosen.map((c) => `<th>${c.name}</th>`).join('')}</tr></thead>
       <tbody>${INDICATORS.map((ind) => `<tr><td class="name">${ind.label}</td>${chosen.map((c) => `<td>${fmtVal(c[ind.key], ind)}</td>`).join('')}</tr>`).join('')}</tbody>
