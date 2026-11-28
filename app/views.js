@@ -58,12 +58,11 @@ export function renderHome() {
   return `
   <p class="eyebrow">${ALL.length} countries · ${INDICATORS.length} indicators · 2019–2024</p>
   <h1>The world, counted.</h1>
-  <p class="lede">NationAtlas puts the numbers that describe a country — how many people
-  live there, what it earns, how long they live, what it emits — in one place,
-  with every figure sourced and dated. Pick a country, rank an indicator, or
-  put three countries side by side.</p>
+  <p class="lede">The numbers that describe a country — how many people live there,
+  what it earns, how long they live, what it emits — in one place, every
+  figure sourced and dated.</p>
   <div class="card search-card"><label for="home-q" class="pick">Find a country</label>
-    <input type="search" id="home-q" list="home-countries" placeholder="Type a country name, then press Enter…" aria-label="Find a country" autocomplete="off">
+    <input type="search" id="home-q" list="home-countries" placeholder="Search a country, then press Enter" aria-label="Find a country" autocomplete="off">
     <datalist id="home-countries">${ALL.map((c) => `<option value="${c.name}">`).join('')}</datalist>
     <p class="small muted" style="margin:8px 0 0">Or browse the <a href="#/rankings">rankings</a>, the <a href="#/indicators">twelve indicators</a>, or <a href="#/compare">compare three countries</a>.</p>
   </div>
